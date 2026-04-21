@@ -36,7 +36,7 @@ router.get('/my', authMiddleware, async (req, res) => {
   }
 });
 
-// Create appointment
+// Create appointment (for authenticated users)
 router.post('/', [
   authMiddleware,
   body('master_id').isInt(),
@@ -51,6 +51,50 @@ router.post('/', [
 
     const { master_id, service_id, appointment_date, notes } = req.body;
 
+    // Validate that the slot is available
+    const appointmentDateTime = new Date(appointment_date);
+
+    // Get service duration
+    const { data: service, error: serviceError } = await supabase
+      .from('services')
+      .select('duration_minutes')
+      .eq('id', service_id)
+      .single();
+
+    if (serviceError || !service) {
+      return res.status(404).json({ error: { message: 'Услуга не найдена' } });
+    }
+
+    // Check if master provides this service
+    const { data: masterService, error: masterServiceError } = await supabase
+      .from('master_services')
+      .select('id')
+      .eq('master_id', master_id)
+      .eq('service_id', service_id)
+      .single();
+
+    if (masterServiceError || !masterService) {
+      return res.status(400).json({ error: { message: 'Мастер не предоставляет эту услугу' } });
+    }
+
+    // Check for conflicting appointments
+    const slotEndTime = new Date(appointmentDateTime.getTime() + service.duration_minutes * 60000);
+    
+    const { data: conflicts, error: conflictError } = await supabase
+      .from('appointments')
+      .select('id, appointment_date, services:service_id(duration_minutes)')
+      .eq('master_id', master_id)
+      .gte('appointment_date', appointmentDateTime.toISOString())
+      .lt('appointment_date', slotEndTime.toISOString())
+      .in('status', ['pending', 'confirmed']);
+
+    if (conflictError) throw conflictError;
+
+    if (conflicts && conflicts.length > 0) {
+      return res.status(400).json({ error: { message: 'Этот слот уже занят' } });
+    }
+
+    // Create appointment
     const { data, error } = await supabase
       .from('appointments')
       .insert([{
@@ -69,6 +113,117 @@ router.post('/', [
     res.status(201).json(data);
   } catch (error) {
     console.error('Create appointment error:', error);
+    res.status(500).json({ error: { message: 'Ошибка создания записи' } });
+  }
+});
+
+// Create appointment for guest (without authentication)
+router.post('/guest', [
+  body('master_id').isInt(),
+  body('service_id').isInt(),
+  body('appointment_date').isISO8601(),
+  body('client_name').trim().notEmpty().withMessage('Имя обязательно'),
+  body('client_phone').trim().notEmpty().withMessage('Телефон обязателен'),
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { master_id, service_id, appointment_date, client_name, client_phone, notes } = req.body;
+
+    // Validate that the slot is available
+    const appointmentDateTime = new Date(appointment_date);
+
+    // Get service duration
+    const { data: service, error: serviceError } = await supabase
+      .from('services')
+      .select('duration_minutes')
+      .eq('id', service_id)
+      .single();
+
+    if (serviceError || !service) {
+      return res.status(404).json({ error: { message: 'Услуга не найдена' } });
+    }
+
+    // Check if master provides this service
+    const { data: masterService, error: masterServiceError } = await supabase
+      .from('master_services')
+      .select('id')
+      .eq('master_id', master_id)
+      .eq('service_id', service_id)
+      .single();
+
+    if (masterServiceError || !masterService) {
+      return res.status(400).json({ error: { message: 'Мастер не предоставляет эту услугу' } });
+    }
+
+    // Check for conflicting appointments
+    const slotEndTime = new Date(appointmentDateTime.getTime() + service.duration_minutes * 60000);
+    
+    const { data: conflicts, error: conflictError } = await supabase
+      .from('appointments')
+      .select('id, appointment_date, services:service_id(duration_minutes)')
+      .eq('master_id', master_id)
+      .gte('appointment_date', appointmentDateTime.toISOString())
+      .lt('appointment_date', slotEndTime.toISOString())
+      .in('status', ['pending', 'confirmed']);
+
+    if (conflictError) throw conflictError;
+
+    if (conflicts && conflicts.length > 0) {
+      return res.status(400).json({ error: { message: 'Этот слот уже занят' } });
+    }
+
+    // Create or find guest user
+    let guestUser;
+    const { data: existingUser, error: userFetchError } = await supabase
+      .from('users')
+      .select('id')
+      .eq('phone', client_phone)
+      .eq('role', 'client')
+      .single();
+
+    if (existingUser) {
+      guestUser = existingUser;
+    } else {
+      // Create new guest user
+      const { data: newUser, error: userCreateError } = await supabase
+        .from('users')
+        .insert([{
+          email: `guest_${Date.now()}@temp.com`,
+          password_hash: 'guest_user',
+          name: client_name,
+          phone: client_phone,
+          role: 'client'
+        }])
+        .select()
+        .single();
+
+      if (userCreateError) throw userCreateError;
+      guestUser = newUser;
+    }
+
+    // Create appointment
+    const { data, error } = await supabase
+      .from('appointments')
+      .insert([{
+        client_id: guestUser.id,
+        master_id,
+        service_id,
+        appointment_date,
+        status: 'pending',
+        notes: notes || null
+      }])
+      .select()
+      .single();
+    
+    if (error) throw error;
+
+    res.status(201).json(data);
+  } catch (error) {
+    console.error('Create guest appointment error:', error);
     res.status(500).json({ error: { message: 'Ошибка создания записи' } });
   }
 });

@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/auth_provider.dart';
 import 'screens/guest/guest_main_screen.dart';
 import 'screens/client/client_main_screen.dart';
+import 'screens/master/master_main_screen.dart';
+import 'screens/admin/admin_main_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'core/theme/app_theme.dart';
 
@@ -87,11 +89,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
         // Авторизованные пользователи видят свои главные экраны
         switch (authProvider.user!.role) {
           case 'admin':
-            // TODO: Создать AdminMainScreen
-            return const ClientMainScreen(); // Временно используем ClientMainScreen
+            return const AdminMainScreen();
           case 'master':
-            // TODO: Создать MasterMainScreen
-            return const ClientMainScreen(); // Временно используем ClientMainScreen
+            return const MasterMainScreen();
           default: // client
             return const ClientMainScreen();
         }

@@ -14,8 +14,7 @@ class AppointmentService {
     }
   }
 
-  Future<AppointmentModel> createAppointment({
-    required String token,
+  static Future<AppointmentModel> createAppointment({
     required int serviceId,
     required int masterId,
     required DateTime appointmentDate,
@@ -28,7 +27,7 @@ class AppointmentService {
           'service_id': serviceId,
           'master_id': masterId,
           'appointment_date': appointmentDate.toIso8601String(),
-          'notes': notes,
+          if (notes != null) 'notes': notes,
         },
       );
 

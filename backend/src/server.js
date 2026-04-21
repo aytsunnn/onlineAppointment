@@ -7,6 +7,7 @@ const userRoutes = require('./routes/users');
 const serviceRoutes = require('./routes/services');
 const appointmentRoutes = require('./routes/appointments');
 const reviewRoutes = require('./routes/reviews');
+const slotRoutes = require('./routes/slots');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -22,6 +23,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/slots', slotRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

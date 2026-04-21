@@ -6,6 +6,7 @@ import '../../services/service_service.dart';
 import '../../services/user_service.dart';
 import '../../models/service_model.dart';
 import '../../models/user_model.dart';
+import '../booking/booking_screen.dart';
 
 class GuestHomeTab extends StatefulWidget {
   const GuestHomeTab({super.key});
@@ -134,64 +135,99 @@ class _GuestHomeTabState extends State<GuestHomeTab>
             final service = services[index];
             return MinimalCard(
               margin: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(AppSpacing.md),
-                leading: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(
-                    Icons.spa,
-                    color: AppColors.primary,
-                  ),
-                ),
-                title: Text(
-                  service.name,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      service.description ?? 'Описание отсутствует',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.all(AppSpacing.md),
+                    leading: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Icon(
+                        Icons.spa,
+                        color: AppColors.primary,
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
+                    title: Text(
+                      service.name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.access_time,
-                          size: 16,
-                          color: Theme.of(context).textTheme.bodySmall?.color,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
+                        const SizedBox(height: AppSpacing.xs),
                         Text(
-                          '${service.durationMinutes} мин',
+                          service.description ?? 'Описание отсутствует',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        const SizedBox(width: AppSpacing.md),
-                        Icon(
-                          Icons.attach_money,
-                          size: 16,
-                          color: Theme.of(context).textTheme.bodySmall?.color,
-                        ),
-                        Text(
-                          '${service.price.toStringAsFixed(0)} ₽',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                        const SizedBox(height: AppSpacing.sm),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.access_time,
+                              size: 16,
+                              color:
+                                  Theme.of(context).textTheme.bodySmall?.color,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Text(
+                              '${service.durationMinutes} мин',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Icon(
+                              Icons.attach_money,
+                              size: 16,
+                              color:
+                                  Theme.of(context).textTheme.bodySmall?.color,
+                            ),
+                            Text(
+                              '${service.price.toStringAsFixed(0)} ₽',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => BookingScreen(
+                                preSelectedService: service,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.calendar_today, size: 18),
+                        label: const Text('Записаться'),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           },
