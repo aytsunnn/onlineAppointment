@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/service_model.dart';
 import '../../models/user_model.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
+import '../../core/theme/glass_widgets.dart';
 import 'booking_confirmation_screen.dart';
 
 class BookingCalendarScreen extends StatefulWidget {
@@ -91,309 +94,365 @@ class _BookingCalendarScreenState extends State<BookingCalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final availableDates = _generateAvailableDates();
     final timeSlots = _generateTimeSlots();
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: const Text('Выбор даты и времени'),
       ),
-      body: Column(
-        children: [
-          // Информация об услуге и мастере
-          Container(
-            padding: const EdgeInsets.all(16),
-            color: Colors.pink.shade50,
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Colors.pink.shade100,
-                  child: Text(
-                    widget.master.name.substring(0, 1).toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.pink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.brightness == Brightness.light
+                  ? AppColors.lightBackground
+                  : AppColors.darkBackground,
+              theme.brightness == Brightness.light
+                  ? AppColors.primary.withOpacity(0.05)
+                  : AppColors.primary.withOpacity(0.1),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Информация об услуге и мастере
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: GlassContainer(
+                  blur: 10,
+                  opacity: 0.15,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Row(
                     children: [
-                      Text(
-                        widget.service.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: Center(
+                          child: Text(
+                            widget.master.name.substring(0, 1).toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Мастер: ${widget.master.name}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${widget.service.price.toStringAsFixed(0)} ₽ • ${widget.service.durationMinutes} мин',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.pink,
-                          fontWeight: FontWeight.bold,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.service.name,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Мастер: ${widget.master.name}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${widget.service.price.toStringAsFixed(0)} ₽ • ${widget.service.durationMinutes} мин',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          // Выбор даты (горизонтальный календарь)
-          Container(
-            height: 100,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: availableDates.length,
-              itemBuilder: (context, index) {
-                final date = availableDates[index];
-                final isSelected = _isSameDay(date, _selectedDate);
-                final isToday = _isSameDay(date, DateTime.now());
+              ),
+              // Выбор даты (горизонтальный календарь)
+              SizedBox(
+                height: 100,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  itemCount: availableDates.length,
+                  itemBuilder: (context, index) {
+                    final date = availableDates[index];
+                    final isSelected = _isSameDay(date, _selectedDate);
+                    final isToday = _isSameDay(date, DateTime.now());
 
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedDate = date;
-                      _selectedTimeSlot = null; // Сброс выбранного времени
-                    });
-                  },
-                  child: Container(
-                    width: 70,
-                    margin: const EdgeInsets.only(right: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Colors.pink
-                          : isToday
-                              ? Colors.pink.shade50
-                              : Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? Colors.pink
-                            : isToday
-                                ? Colors.pink.shade200
-                                : Colors.grey.shade300,
-                        width: 2,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          DateFormat('EEE', 'ru').format(date),
-                          style: TextStyle(
-                            fontSize: 12,
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedDate = date;
+                          _selectedTimeSlot = null;
+                        });
+                      },
+                      child: Container(
+                        width: 70,
+                        margin: const EdgeInsets.only(right: AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          gradient:
+                              isSelected ? AppColors.primaryGradient : null,
+                          color: isSelected
+                              ? null
+                              : isToday
+                                  ? AppColors.primary.withOpacity(0.1)
+                                  : theme.brightness == Brightness.light
+                                      ? Colors.white.withOpacity(0.7)
+                                      : Colors.white.withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(
                             color: isSelected
-                                ? Colors.white
-                                : Colors.grey.shade600,
+                                ? Colors.white.withOpacity(0.3)
+                                : isToday
+                                    ? AppColors.primary.withOpacity(0.3)
+                                    : theme.dividerColor,
+                            width: 1.5,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          DateFormat('d').format(date),
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : Colors.black,
-                          ),
-                        ),
-                        Text(
-                          DateFormat('MMM', 'ru').format(date),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isSelected
-                                ? Colors.white
-                                : Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          // Заголовок слотов
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Text(
-                  'Доступное время',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  DateFormat('d MMMM', 'ru').format(_selectedDate),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Сетка временных слотов
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : GridView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      childAspectRatio: 1.5,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                    ),
-                    itemCount: timeSlots.length,
-                    itemBuilder: (context, index) {
-                      final slot = timeSlots[index];
-                      final isBooked = _isSlotBooked(slot);
-                      final isPast = _isSlotPast(slot);
-                      final isSelected = slot == _selectedTimeSlot;
-                      final isDisabled = isBooked || isPast;
-
-                      return GestureDetector(
-                        onTap: isDisabled
-                            ? null
-                            : () {
-                                setState(() {
-                                  _selectedTimeSlot = slot;
-                                });
-                              },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: isDisabled
-                                ? Colors.grey.shade200
-                                : isSelected
-                                    ? Colors.pink
-                                    : Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isDisabled
-                                  ? Colors.grey.shade300
-                                  : isSelected
-                                      ? Colors.pink
-                                      : Colors.grey.shade400,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Stack(
-                            children: [
-                              Center(
-                                child: Text(
-                                  slot,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
-                                    color: isDisabled
-                                        ? Colors.grey.shade400
-                                        : isSelected
-                                            ? Colors.white
-                                            : Colors.black,
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primary.withOpacity(0.3),
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 5),
                                   ),
-                                ),
+                                ]
+                              : null,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              DateFormat('EEE', 'ru').format(date),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isSelected
+                                    ? Colors.white
+                                    : theme.textTheme.bodySmall?.color,
                               ),
-                              if (isBooked)
-                                Positioned(
-                                  top: 4,
-                                  right: 4,
-                                  child: Icon(
-                                    Icons.lock,
-                                    size: 12,
-                                    color: Colors.grey.shade400,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          // Легенда
-          Container(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildLegendItem(
-                    Colors.white, 'Доступно', Colors.grey.shade400),
-                _buildLegendItem(Colors.pink, 'Выбрано', Colors.pink),
-                _buildLegendItem(
-                    Colors.grey.shade200, 'Занято', Colors.grey.shade300),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.shade300,
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: ElevatedButton(
-            onPressed: _selectedTimeSlot == null
-                ? null
-                : () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => BookingConfirmationScreen(
-                          service: widget.service,
-                          master: widget.master,
-                          date: _selectedDate,
-                          timeSlot: _selectedTimeSlot!,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              DateFormat('d').format(date),
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: isSelected
+                                    ? Colors.white
+                                    : theme.textTheme.titleLarge?.color,
+                              ),
+                            ),
+                            Text(
+                              DateFormat('MMM', 'ru').format(date),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isSelected
+                                    ? Colors.white
+                                    : theme.textTheme.bodySmall?.color,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
                   },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.pink,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.all(16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              disabledBackgroundColor: Colors.grey.shade300,
-            ),
-            child: Text(
-              _selectedTimeSlot == null ? 'Выберите время' : 'Продолжить',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+
+              // Заголовок слотов
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    Text(
+                      'Доступное время',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    Text(
+                      DateFormat('d MMMM', 'ru').format(_selectedDate),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-            ),
+
+              // Сетка временных слотов
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : GridView.builder(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          childAspectRatio: 1.5,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
+                        itemCount: timeSlots.length,
+                        itemBuilder: (context, index) {
+                          final slot = timeSlots[index];
+                          final isBooked = _isSlotBooked(slot);
+                          final isPast = _isSlotPast(slot);
+                          final isSelected = slot == _selectedTimeSlot;
+                          final isDisabled = isBooked || isPast;
+
+                          return GestureDetector(
+                            onTap: isDisabled
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _selectedTimeSlot = slot;
+                                    });
+                                  },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: isSelected
+                                    ? AppColors.primaryGradient
+                                    : null,
+                                color: isDisabled
+                                    ? theme.disabledColor.withOpacity(0.1)
+                                    : isSelected
+                                        ? null
+                                        : theme.brightness == Brightness.light
+                                            ? Colors.white.withOpacity(0.7)
+                                            : Colors.white.withOpacity(0.05),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.sm),
+                                border: Border.all(
+                                  color: isDisabled
+                                      ? theme.disabledColor.withOpacity(0.3)
+                                      : isSelected
+                                          ? Colors.white.withOpacity(0.3)
+                                          : theme.dividerColor,
+                                  width: 1.5,
+                                ),
+                                boxShadow: isSelected
+                                    ? [
+                                        BoxShadow(
+                                          color: AppColors.primary
+                                              .withOpacity(0.3),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Stack(
+                                children: [
+                                  Center(
+                                    child: Text(
+                                      slot,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.w600,
+                                        color: isDisabled
+                                            ? theme.disabledColor
+                                            : isSelected
+                                                ? Colors.white
+                                                : theme
+                                                    .textTheme.bodyLarge?.color,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isBooked)
+                                    Positioned(
+                                      top: 4,
+                                      right: 4,
+                                      child: Icon(
+                                        Icons.lock,
+                                        size: 12,
+                                        color: theme.disabledColor,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+
+              // Легенда
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: GlassContainer(
+                  blur: 10,
+                  opacity: 0.1,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _buildLegendItem(
+                        theme.brightness == Brightness.light
+                            ? Colors.white.withOpacity(0.7)
+                            : Colors.white.withOpacity(0.05),
+                        'Доступно',
+                        theme.dividerColor,
+                      ),
+                      _buildLegendItem(
+                        AppColors.primary,
+                        'Выбрано',
+                        AppColors.primary,
+                      ),
+                      _buildLegendItem(
+                        theme.disabledColor.withOpacity(0.1),
+                        'Занято',
+                        theme.disabledColor.withOpacity(0.3),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Кнопка продолжить
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: AppSizes.buttonHeight,
+                  child: ElevatedButton(
+                    onPressed: _selectedTimeSlot == null
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => BookingConfirmationScreen(
+                                  service: widget.service,
+                                  master: widget.master,
+                                  date: _selectedDate,
+                                  timeSlot: _selectedTimeSlot!,
+                                ),
+                              ),
+                            );
+                          },
+                    child: Text(
+                      _selectedTimeSlot == null
+                          ? 'Выберите время'
+                          : 'Продолжить',
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

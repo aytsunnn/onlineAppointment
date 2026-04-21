@@ -3,8 +3,13 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/service_service.dart';
 import '../../models/service_model.dart';
+import '../../core/theme/glass_widgets.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
+import '../../widgets/common_widgets.dart';
 import 'service_detail_screen.dart';
 import 'my_appointments_screen.dart';
+import 'profile_screen.dart';
 
 class ClientHome extends StatefulWidget {
   const ClientHome({super.key});
@@ -78,17 +83,20 @@ class _ClientHomeState extends State<ClientHome> {
                 .toLowerCase()
                 .contains(_selectedCategory.toLowerCase());
 
-        return matchesSearch && matchesCategory;
+        return matchesSearch && matchesCategory && service.isActive;
       }).toList();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+    final theme = Theme.of(context);
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: Text(_currentIndex == 0
             ? 'Услуги'
             : _currentIndex == 1
@@ -96,33 +104,55 @@ class _ClientHomeState extends State<ClientHome> {
                 : 'Профиль'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_outlined),
             onPressed: () => context.read<AuthProvider>().signOut(),
+            tooltip: 'Выйти',
           ),
         ],
       ),
-      body: _buildBody(),
-      bottomNavigationBar: BottomNavigationBar(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.brightness == Brightness.light
+                  ? AppColors.lightBackground
+                  : AppColors.darkBackground,
+              theme.brightness == Brightness.light
+                  ? AppColors.primary.withOpacity(0.05)
+                  : AppColors.primary.withOpacity(0.1),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: _buildBody(),
+        ),
+      ),
+      bottomNavigationBar: GlassBottomNav(
         currentIndex: _currentIndex,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.spa),
-            label: 'Услуги',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'Записи',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Профиль',
-          ),
-        ],
         onTap: (index) {
           setState(() {
             _currentIndex = index;
           });
         },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.spa_outlined),
+            activeIcon: Icon(Icons.spa),
+            label: 'Услуги',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_today_outlined),
+            activeIcon: Icon(Icons.calendar_today),
+            label: 'Записи',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Профиль',
+          ),
+        ],
       ),
     );
   }
@@ -132,144 +162,207 @@ class _ClientHomeState extends State<ClientHome> {
       case 0:
         return _buildServicesTab();
       case 1:
-        return _buildAppointmentsTab();
+        return const MyAppointmentsScreen();
       case 2:
-        return _buildProfileTab();
+        return const ProfileScreen();
       default:
         return _buildServicesTab();
     }
   }
 
   Widget _buildServicesTab() {
-    return Column(
-      children: [
-        // Приветствие
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Colors.pink.shade400, Colors.purple.shade400],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Привет, ${context.watch<AuthProvider>().user?.name ?? ""}!',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Выберите услугу для записи',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.white70,
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Поиск
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _searchController,
-            onChanged: (_) => _filterServices(),
-            decoration: InputDecoration(
-              hintText: 'Поиск услуг...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        _filterServices();
-                      },
-                    )
-                  : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              filled: true,
-              fillColor: Colors.grey.shade100,
-            ),
-          ),
-        ),
-        // Категории
-        SizedBox(
-          height: 50,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _categories.length,
-            itemBuilder: (context, index) {
-              final category = _categories[index];
-              final isSelected = category == _selectedCategory;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                  label: Text(category),
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    setState(() {
-                      _selectedCategory = category;
-                      _filterServices();
-                    });
-                  },
-                  backgroundColor: Colors.grey.shade200,
-                  selectedColor: Colors.pink.shade100,
-                  checkmarkColor: Colors.pink,
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        // Список услуг
-        Expanded(
-          child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : _filteredServices == null || _filteredServices!.isEmpty
-                  ? Center(
+    final theme = Theme.of(context);
+    final user = context.watch<AuthProvider>().user;
+
+    return RefreshIndicator(
+      onRefresh: _loadServices,
+      child: CustomScrollView(
+        slivers: [
+          // Приветствие
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: GlassContainer(
+                blur: 10,
+                opacity: 0.15,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: const Icon(
+                        Icons.spa_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.search_off,
-                              size: 64, color: Colors.grey.shade400),
-                          const SizedBox(height: 16),
                           Text(
-                            'Услуги не найдены',
-                            style: TextStyle(
-                              fontSize: 18,
-                              color: Colors.grey.shade600,
-                            ),
+                            'Привет, ${user?.name ?? ""}!',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Выберите услугу для записи',
+                            style: theme.textTheme.bodyMedium,
                           ),
                         ],
                       ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadServices,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _filteredServices!.length,
-                        itemBuilder: (context, index) {
-                          final service = _filteredServices![index];
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 16),
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Поиск
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: GlassContainer(
+                blur: 10,
+                opacity: 0.15,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (_) {
+                    setState(() {});
+                    _filterServices();
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Поиск услуг...',
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                              _filterServices();
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
+
+          // Категории
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 50,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                itemCount: _categories.length,
+                itemBuilder: (context, index) {
+                  final category = _categories[index];
+                  final isSelected = category == _selectedCategory;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: GlassContainer(
+                      blur: 10,
+                      opacity: isSelected ? 0.2 : 0.1,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _selectedCategory = category;
+                              _filterServices();
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.sm,
                             ),
-                            child: InkWell(
+                            decoration: BoxDecoration(
+                              gradient:
+                                  isSelected ? AppColors.primaryGradient : null,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                            child: Center(
+                              child: Text(
+                                category,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : theme.textTheme.bodyLarge?.color,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
+
+          // Список услуг
+          _isLoading
+              ? const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : _filteredServices == null || _filteredServices!.isEmpty
+                  ? SliverFillRemaining(
+                      child: EmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: 'Услуги не найдены',
+                        subtitle:
+                            'Попробуйте изменить фильтры или поисковый запрос',
+                        actionText: 'Сбросить фильтры',
+                        onAction: () {
+                          setState(() {
+                            _selectedCategory = 'Все';
+                            _searchController.clear();
+                            _filterServices();
+                          });
+                        },
+                      ),
+                    )
+                  : SliverPadding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final service = _filteredServices![index];
+                            return ServiceCard(
+                              title: service.name,
+                              description: service.description,
+                              price: service.price,
+                              durationMinutes: service.durationMinutes,
+                              imageUrl: service.imageUrl,
+                              isActive: service.isActive,
                               onTap: () {
-                                // Переход к деталям услуги
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -279,190 +372,12 @@ class _ClientHomeState extends State<ClientHome> {
                                   ),
                                 );
                               },
-                              borderRadius: BorderRadius.circular(12),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 60,
-                                      height: 60,
-                                      decoration: BoxDecoration(
-                                        color: Colors.pink.shade50,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: const Icon(
-                                        Icons.spa,
-                                        color: Colors.pink,
-                                        size: 32,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            service.name,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          if (service.description != null)
-                                            Text(
-                                              service.description!,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                color: Colors.grey.shade600,
-                                              ),
-                                            ),
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            children: [
-                                              Icon(Icons.access_time,
-                                                  size: 16,
-                                                  color: Colors.grey.shade600),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                '${service.durationMinutes} мин',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  color: Colors.grey.shade600,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 16),
-                                              Icon(Icons.attach_money,
-                                                  size: 16, color: Colors.pink),
-                                              Text(
-                                                '${service.price.toStringAsFixed(0)} ₽',
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 16,
-                                                  color: Colors.pink,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Функция записи в разработке'),
-                                          ),
-                                        );
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.pink,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                      child: const Text('Записаться'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                          childCount: _filteredServices!.length,
+                        ),
                       ),
                     ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAppointmentsTab() {
-    return const MyAppointmentsScreen();
-  }
-
-  Widget _buildProfileTab() {
-    final user = context.watch<AuthProvider>().user;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          const SizedBox(height: 20),
-          CircleAvatar(
-            radius: 50,
-            backgroundColor: Colors.pink.shade100,
-            child: Text(
-              user?.name.substring(0, 1).toUpperCase() ?? 'U',
-              style: const TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.bold,
-                color: Colors.pink,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            user?.name ?? '',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            user?.email ?? '',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey.shade600,
-            ),
-          ),
-          const SizedBox(height: 32),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.email),
-                  title: const Text('Email'),
-                  subtitle: Text(user?.email ?? ''),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.phone),
-                  title: const Text('Телефон'),
-                  subtitle: Text(user?.phone ?? 'Не указан'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.badge),
-                  title: const Text('Роль'),
-                  subtitle: Text(user?.role ?? ''),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () => context.read<AuthProvider>().signOut(),
-              icon: const Icon(Icons.logout),
-              label: const Text('Выйти'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.all(16),
-              ),
-            ),
-          ),
         ],
       ),
     );

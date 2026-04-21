@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/auth_provider.dart';
-import 'screens/auth/login_screen.dart';
 import 'screens/client/client_home.dart';
-import 'screens/master/master_home.dart';
-import 'screens/admin/admin_home.dart';
+import 'screens/master/master_home_screen.dart';
+import 'screens/admin/admin_home_screen.dart';
 import 'screens/guest/guest_home.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'core/theme/app_theme.dart';
@@ -89,9 +88,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
         // Роутинг по ролям для авторизованных пользователей
         switch (authProvider.user!.role) {
           case 'admin':
-            return const AdminHome();
+            return const AdminHomeScreen();
           case 'master':
-            return const MasterHome();
+            return const MasterHomeScreen();
           default:
             return const ClientHome();
         }

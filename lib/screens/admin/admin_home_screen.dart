@@ -3,6 +3,11 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/service_service.dart';
 import '../../models/service_model.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
+import '../../core/theme/glass_widgets.dart';
+import '../client/client_home.dart';
+import '../master/master_home_screen.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -16,23 +21,57 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final screens = [
       const AdminServicesScreen(),
       const AdminProfileScreen(),
     ];
 
     return Scaffold(
-      body: screens[_currentIndex],
-      bottomNavigationBar: BottomNavigationBar(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(_currentIndex == 0 ? 'Услуги' : 'Профиль'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_outlined),
+            onPressed: () => context.read<AuthProvider>().signOut(),
+            tooltip: 'Выйти',
+          ),
+        ],
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.brightness == Brightness.light
+                  ? AppColors.lightBackground
+                  : AppColors.darkBackground,
+              theme.brightness == Brightness.light
+                  ? AppColors.primary.withOpacity(0.05)
+                  : AppColors.primary.withOpacity(0.1),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: screens[_currentIndex],
+        ),
+      ),
+      bottomNavigationBar: GlassBottomNav(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.spa),
+            icon: Icon(Icons.spa_outlined),
+            activeIcon: Icon(Icons.spa),
             label: 'Услуги',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person),
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
             label: 'Профиль',
           ),
         ],
@@ -41,80 +80,185 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 }
 
-class AdminServicesScreen extends StatelessWidget {
+class AdminServicesScreen extends StatefulWidget {
   const AdminServicesScreen({super.key});
 
   @override
+  State<AdminServicesScreen> createState() => _AdminServicesScreenState();
+}
+
+class _AdminServicesScreenState extends State<AdminServicesScreen> {
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final serviceService = ServiceService();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Управление услугами'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => _showAddServiceDialog(context, serviceService),
+    return Column(
+      children: [
+        // Кнопка добавления
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => _showAddServiceDialog(context, serviceService),
+              icon: const Icon(Icons.add),
+              label: const Text('Добавить услугу'),
+            ),
           ),
-        ],
-      ),
-      body: StreamBuilder<List<ServiceModel>>(
-        stream: serviceService.getServices(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+        ),
 
-          if (snapshot.hasError) {
-            return Center(child: Text('Ошибка: ${snapshot.error}'));
-          }
+        // Список услуг
+        Expanded(
+          child: FutureBuilder<List<ServiceModel>>(
+            future: serviceService.getServices(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-          final services = snapshot.data ?? [];
-
-          if (services.isEmpty) {
-            return const Center(child: Text('Нет услуг'));
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: services.length,
-            itemBuilder: (context, index) {
-              final service = services[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: const Icon(Icons.spa, size: 40),
-                  title: Text(
-                    service.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              if (snapshot.hasError) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const SizedBox(height: 8),
-                      Text(service.description),
-                      const SizedBox(height: 8),
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       Text(
-                        '${service.price} ₽ • ${service.durationMinutes} мин',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.pink,
-                        ),
+                        'Ошибка загрузки',
+                        style: theme.textTheme.titleLarge,
                       ),
                     ],
                   ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () =>
-                        _deleteService(context, serviceService, service.id),
+                );
+              }
+
+              final services = snapshot.data ?? [];
+
+              if (services.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                          gradient: AppColors.primaryGradient,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withOpacity(0.3),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.spa_outlined,
+                          size: 50,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Нет услуг',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Добавьте первую услугу',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
+                );
+              }
+
+              return RefreshIndicator(
+                onRefresh: () async {
+                  setState(() {});
+                },
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  itemCount: services.length,
+                  itemBuilder: (context, index) {
+                    final service = services[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: GlassContainer(
+                        blur: 10,
+                        opacity: 0.15,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 60,
+                              height: 60,
+                              decoration: BoxDecoration(
+                                gradient: AppColors.primaryGradient,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                              ),
+                              child: const Icon(
+                                Icons.spa_rounded,
+                                color: Colors.white,
+                                size: 32,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    service.name,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    service.description ?? '',
+                                    style: theme.textTheme.bodySmall,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    '${service.price.toStringAsFixed(0)} ₽ • ${service.durationMinutes} мин',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: AppColors.error,
+                              ),
+                              onPressed: () => _deleteService(
+                                context,
+                                serviceService,
+                                service.id,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
               );
             },
-          );
-        },
-      ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -169,7 +313,7 @@ class AdminServicesScreen extends StatelessWidget {
           TextButton(
             onPressed: () async {
               final service = ServiceModel(
-                id: '',
+                id: 0,
                 name: nameController.text,
                 description: descriptionController.text,
                 price: double.tryParse(priceController.text) ?? 0,
@@ -184,6 +328,12 @@ class AdminServicesScreen extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Услуга добавлена')),
                 );
+                // Обновляем список
+                if (context.mounted) {
+                  final state = context
+                      .findAncestorStateOfType<_AdminServicesScreenState>();
+                  state?.setState(() {});
+                }
               }
             },
             child: const Text('Добавить'),
@@ -196,7 +346,7 @@ class AdminServicesScreen extends StatelessWidget {
   Future<void> _deleteService(
     BuildContext context,
     ServiceService service,
-    String serviceId,
+    int serviceId,
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -208,8 +358,11 @@ class AdminServicesScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Нет'),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+            ),
             child: const Text('Да'),
           ),
         ],
@@ -223,6 +376,10 @@ class AdminServicesScreen extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Услуга удалена')),
           );
+          // Обновляем список
+          final state =
+              context.findAncestorStateOfType<_AdminServicesScreenState>();
+          state?.setState(() {});
         }
       } catch (e) {
         if (context.mounted) {
@@ -240,66 +397,195 @@ class AdminProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.user;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Профиль администратора'),
-      ),
-      body: user == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
+    if (user == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        children: [
+          // Аватар и основная информация (такой же как у мастера)
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
               children: [
-                Center(
-                  child: CircleAvatar(
-                    radius: 50,
-                    backgroundImage: user.photoUrl != null
-                        ? NetworkImage(user.photoUrl!)
-                        : null,
-                    child: user.photoUrl == null
-                        ? const Icon(Icons.person, size: 50)
-                        : null,
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColors.primaryGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withOpacity(0.3),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      user.name.substring(0, 1).toUpperCase(),
+                      style: theme.textTheme.headlineLarge?.copyWith(
+                        color: Colors.white,
+                        fontSize: 40,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.person),
-                    title: const Text('Имя'),
-                    subtitle: Text(user.name),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  user.name,
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  user.email,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          // Роль
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Icon(
+                    Icons.admin_panel_settings_outlined,
+                    color: AppColors.primary,
+                    size: AppSizes.iconMd,
                   ),
                 ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.email),
-                    title: const Text('Email'),
-                    subtitle: Text(user.email),
-                  ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.badge),
-                    title: const Text('Роль'),
-                    subtitle: const Text('Администратор'),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    await authProvider.signOut();
-                  },
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Выйти'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.all(16),
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Роль',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      Text(
+                        'Администратор',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          // Кнопки перехода в другие панели
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            child: Column(
+              children: [
+                _buildMenuItem(
+                  context,
+                  icon: Icons.work_outline,
+                  title: 'Панель мастера',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MasterHomeScreen(),
+                      ),
+                    );
+                  },
+                ),
+                Divider(
+                  height: 1,
+                  color: theme.dividerColor.withOpacity(0.1),
+                ),
+                _buildMenuItem(
+                  context,
+                  icon: Icons.person_outline,
+                  title: 'Личный кабинет клиента',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ClientHome(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.lg),
+
+          // Версия
+          Text(
+            'Версия 1.0.0',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMenuItem(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: theme.iconTheme.color,
+                size: AppSizes.iconMd,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: theme.iconTheme.color?.withOpacity(0.5),
+                size: AppSizes.iconMd,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

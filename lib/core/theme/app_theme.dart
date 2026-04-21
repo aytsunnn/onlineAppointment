@@ -294,8 +294,9 @@ class AppTheme {
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.darkBackground,
     colorScheme: const ColorScheme.dark(
-      primary: AppColors.primary,
-      secondary: AppColors.primary,
+      primary: AppColors
+          .primaryDarkTheme, // Используем мягкий розовый для тёмной темы
+      secondary: AppColors.primaryDarkTheme,
       error: AppColors.error,
       surface: AppColors.darkSurface,
       background: AppColors.darkBackground,
@@ -319,7 +320,8 @@ class AppTheme {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
+        backgroundColor:
+            AppColors.primaryDarkTheme, // Мягкий розовый для тёмной темы
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
@@ -330,7 +332,7 @@ class AppTheme {
           borderRadius: AppRadius.buttonRadius,
         ),
         elevation: 0,
-        shadowColor: AppColors.primary.withOpacity(0.3),
+        shadowColor: AppColors.primaryDarkTheme.withOpacity(0.3),
         textStyle: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -340,7 +342,7 @@ class AppTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppColors.primaryDarkTheme,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -349,7 +351,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.buttonRadius,
         ),
-        side: const BorderSide(color: AppColors.primary, width: 2),
+        side: const BorderSide(color: AppColors.primaryDarkTheme, width: 2),
         textStyle: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
@@ -359,7 +361,7 @@ class AppTheme {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppColors.primaryDarkTheme,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm,
@@ -496,7 +498,7 @@ class AppTheme {
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       elevation: 0,
       backgroundColor: AppColors.darkSurface,
-      selectedItemColor: AppColors.primary,
+      selectedItemColor: AppColors.primaryDarkTheme, // Мягкий розовый
       unselectedItemColor: AppColors.darkTextTertiary,
       selectedLabelStyle: TextStyle(
         fontSize: 12,
@@ -518,7 +520,7 @@ class AppTheme {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.darkBorder,
-      selectedColor: AppColors.primary,
+      selectedColor: AppColors.primaryDarkTheme, // Мягкий розовый
       labelStyle: const TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w500,

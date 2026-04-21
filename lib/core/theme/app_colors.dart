@@ -1,45 +1,64 @@
 import 'package:flutter/material.dart';
 
-/// Цветовая схема приложения согласно ТЗ
+/// Минималистичная цветовая схема в стиле Apple с розовым акцентом
 class AppColors {
-  // Акцентный цвет - спокойный синий
-  static const Color primary = Color(0xFF2563EB); // Синий
-  static const Color primaryDark = Color(0xFF1E40AF);
-  static const Color primaryLight = Color(0xFF60A5FA);
+  // Акцентный цвет - элегантный розовый (для светлой темы)
+  static const Color primary = Color(0xFFFF2D55); // Яркий розовый (Apple Pink)
+  static const Color primaryDark = Color(0xFFE5194B);
+  static const Color primaryLight = Color(0xFFFF6482);
 
-  // Состояния
-  static const Color success = Color(0xFF10B981); // Зелёный
-  static const Color error = Color(0xFFEF4444); // Красный
-  static const Color warning = Color(0xFFF59E0B); // Оранжевый
-  static const Color info = Color(0xFF3B82F6);
+  // Розовый для тёмной темы (более мягкий, не красный)
+  static const Color primaryDarkTheme =
+      Color(0xFFFF6B9D); // Мягкий розовый для тёмной темы
 
-  // Светлая тема
-  static const Color lightBackground = Color(0xFFF8FAFC); // Очень светлый серый
-  static const Color lightSurface = Color(0xFFFFFFFF); // Белый для карточек
-  static const Color lightTextPrimary = Color(0xFF0F172A); // Основной текст
-  static const Color lightTextSecondary = Color(0xFF64748B); // Второстепенный
-  static const Color lightTextTertiary = Color(0xFF94A3B8); // Вспомогательный
-  static const Color lightBorder = Color(0xFFE2E8F0);
+  // Альтернативный розовый для мягких акцентов
+  static const Color primarySoft = Color(0xFFFF9AA2); // Мягкий розовый
 
-  // Тёмная тема
-  static const Color darkBackground = Color(0xFF0F172A); // Тёмно-серый
+  // Состояния (минималистичные)
+  static const Color success = Color(0xFF34C759); // Apple Green
+  static const Color error = Color(0xFFFF3B30); // Apple Red
+  static const Color warning = Color(0xFFFF9500); // Apple Orange
+  static const Color info = Color(0xFF007AFF); // Apple Blue
+
+  // Светлая тема (чистый минимализм)
+  static const Color lightBackground = Color(0xFFFFFFFF); // Чистый белый
+  static const Color lightSurface =
+      Color(0xFFF9F9F9); // Очень светлый серый для карточек
+  static const Color lightSurfaceSecondary = Color(0xFFF2F2F7); // Вторичный фон
+  static const Color lightTextPrimary = Color(0xFF000000); // Чёрный текст
+  static const Color lightTextSecondary = Color(0xFF8E8E93); // Серый текст
+  static const Color lightTextTertiary = Color(0xFFC7C7CC); // Светло-серый
+  static const Color lightBorder = Color(0xFFE5E5EA); // Тонкая граница
+  static const Color lightDivider = Color(0xFFD1D1D6); // Разделитель
+
+  // Тёмная тема (элегантный тёмный)
+  static const Color darkBackground = Color(0xFF000000); // Чистый чёрный
   static const Color darkSurface =
-      Color(0xFF1E293B); // Чуть светлее для карточек
-  static const Color darkTextPrimary = Color(0xFFF8FAFC); // Основной текст
-  static const Color darkTextSecondary = Color(0xFF94A3B8); // Второстепенный
-  static const Color darkTextTertiary = Color(0xFF64748B); // Вспомогательный
-  static const Color darkBorder = Color(0xFF334155);
+      Color(0xFF1C1C1E); // Тёмно-серый для карточек
+  static const Color darkSurfaceSecondary = Color(0xFF2C2C2E); // Вторичный фон
+  static const Color darkTextPrimary = Color(0xFFFFFFFF); // Белый текст
+  static const Color darkTextSecondary = Color(0xFF8E8E93); // Серый текст
+  static const Color darkTextTertiary = Color(0xFF48484A); // Тёмно-серый
+  static const Color darkBorder = Color(0xFF38383A); // Тонкая граница
+  static const Color darkDivider = Color(0xFF48484A); // Разделитель
 
-  // Градиенты
+  // Градиенты (убираем, но оставляем для совместимости)
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+    colors: [Color(0xFFFF2D55), Color(0xFFFF2D55)], // Плоский цвет
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient successGradient = LinearGradient(
-    colors: [Color(0xFF10B981), Color(0xFF059669)],
+    colors: [Color(0xFF34C759), Color(0xFF34C759)], // Плоский цвет
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  // Метод для получения правильного primary цвета в зависимости от темы
+  static Color getPrimary(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? primaryDarkTheme
+        : primary;
+  }
 }

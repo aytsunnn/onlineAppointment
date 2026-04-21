@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
 import '../guest/guest_home.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -15,25 +17,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<OnboardingPage> _pages = [
     OnboardingPage(
-      icon: Icons.calendar_today,
+      icon: Icons.calendar_today_rounded,
       title: 'Удобная запись онлайн',
       description:
           'Записывайтесь на процедуры в любое время без звонков и ожидания',
-      color: Colors.pink,
+      color: AppColors.primary,
     ),
     OnboardingPage(
-      icon: Icons.notifications_active,
+      icon: Icons.notifications_active_rounded,
       title: 'Напоминания о записи',
       description:
           'Получайте уведомления за 2 часа до начала процедуры, чтобы ничего не забыть',
-      color: Colors.purple,
+      color: AppColors.primary,
     ),
     OnboardingPage(
-      icon: Icons.star,
+      icon: Icons.star_rounded,
       title: 'Лучшие мастера',
       description:
           'Выбирайте проверенных специалистов с рейтингами и отзывами клиентов',
-      color: Colors.deepPurple,
+      color: AppColors.primary,
     ),
   ];
 
@@ -50,19 +52,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
+      backgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
             // Кнопка "Пропустить"
-            Align(
-              alignment: Alignment.topRight,
-              child: TextButton(
-                onPressed: _completeOnboarding,
-                child: const Text('Пропустить'),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Align(
+                alignment: Alignment.topRight,
+                child: TextButton(
+                  onPressed: _completeOnboarding,
+                  child: const Text('Пропустить'),
+                ),
               ),
             ),
+
             // Слайды
             Expanded(
               child: PageView.builder(
@@ -78,21 +95,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
               ),
             ),
+
             // Индикаторы страниц
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                _pages.length,
-                (index) => _buildDot(index),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  _pages.length,
+                  (index) => _buildDot(index),
+                ),
               ),
             ),
-            const SizedBox(height: 32),
+
             // Кнопка навигации
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: AppSizes.buttonHeight,
                 child: ElevatedButton(
                   onPressed: () {
                     if (_currentPage == _pages.length - 1) {
@@ -104,24 +125,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       );
                     }
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _pages[_currentPage].color,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
                   child: Text(
                     _currentPage == _pages.length - 1 ? 'Начать' : 'Далее',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 32),
           ],
         ),
       ),
@@ -129,43 +138,42 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildPage(OnboardingPage page) {
+    final theme = Theme.of(context);
+
     return Padding(
-      padding: const EdgeInsets.all(40),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          // Иконка - минималистичная, без градиента
           Container(
-            width: 150,
-            height: 150,
+            width: 120,
+            height: 120,
             decoration: BoxDecoration(
-              color: page.color.withOpacity(0.1),
-              shape: BoxShape.circle,
+              color: page.color,
+              borderRadius: BorderRadius.circular(30),
             ),
             child: Icon(
               page.icon,
-              size: 80,
-              color: page.color,
+              size: 60,
+              color: Colors.white,
             ),
           ),
-          const SizedBox(height: 48),
+          const SizedBox(height: AppSpacing.xxl),
+
+          // Заголовок
           Text(
             page.title,
+            style: theme.textTheme.headlineLarge,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: page.color,
-            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
+
+          // Описание
           Text(
             page.description,
+            style: theme.textTheme.bodyLarge,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.grey,
-              height: 1.5,
-            ),
           ),
         ],
       ),
@@ -180,17 +188,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       height: 8,
       decoration: BoxDecoration(
         color: _currentPage == index
-            ? _pages[_currentPage].color
-            : Colors.grey.shade300,
+            ? AppColors.primary
+            : AppColors.primary.withOpacity(0.3),
         borderRadius: BorderRadius.circular(4),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 }
 

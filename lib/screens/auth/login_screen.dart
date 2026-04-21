@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../core/theme/glass_widgets.dart';
+import '../../core/theme/minimal_widgets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_constants.dart';
 import 'register_screen.dart';
@@ -39,19 +40,49 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
+      debugPrint('🔐 LoginScreen: Starting sign in process');
+
       await context.read<AuthProvider>().signIn(
             _emailController.text.trim(),
             _passwordController.text,
           );
 
-      // После успешного входа закрываем экран логина
-      // AuthWrapper автоматически перенаправит на нужный экран
+      debugPrint('✅ LoginScreen: Sign in successful');
+
+      // После успешного входа показываем сообщение и закрываем экран
       if (mounted) {
-        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Вход выполнен успешно!'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        // Небольшая задержка для показа сообщения
+        await Future.delayed(const Duration(milliseconds: 500));
+
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
       }
     } catch (e) {
-      setState(
-          () => _errorMessage = e.toString().replaceAll('Exception: ', ''));
+      debugPrint('❌ LoginScreen: Sign in failed - $e');
+
+      String errorMessage = e.toString().replaceAll('Exception: ', '');
+
+      // Улучшенные сообщения об ошибках
+      if (errorMessage.contains('SocketException') ||
+          errorMessage.contains('Failed host lookup')) {
+        errorMessage =
+            'Не удалось подключиться к серверу. Проверьте подключение к интернету.';
+      } else if (errorMessage.contains('Connection refused')) {
+        errorMessage = 'Сервер недоступен. Убедитесь, что бэкенд запущен.';
+      } else if (errorMessage.contains('timeout')) {
+        errorMessage = 'Превышено время ожидания. Попробуйте еще раз.';
+      }
+
+      setState(() => _errorMessage = errorMessage);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -60,243 +91,199 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_ios),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              theme.brightness == Brightness.light
-                  ? AppColors.lightBackground
-                  : AppColors.darkBackground,
-              theme.brightness == Brightness.light
-                  ? AppColors.primary.withOpacity(0.05)
-                  : AppColors.primary.withOpacity(0.1),
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Логотип
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.xl),
-                        gradient: AppColors.primaryGradient,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withOpacity(0.3),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.spa_rounded,
-                        size: 50,
-                        color: Colors.white,
-                      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Логотип - минималистичная иконка
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Заголовок
-                    Text(
-                      'Вход в систему',
-                      style: theme.textTheme.headlineMedium,
+                    child: const Icon(
+                      Icons.spa_rounded,
+                      size: 40,
+                      color: Colors.white,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Войдите, чтобы продолжить',
-                      style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Заголовок
+                  Text(
+                    'Вход',
+                    style: theme.textTheme.headlineLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Войдите, чтобы продолжить',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Форма
+                  TextField(
+                    controller: _emailController,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      hintText: 'example@mail.com',
+                      prefixIcon: Icon(Icons.email_outlined),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
 
-                    // Форма в glass контейнере
-                    GlassContainer(
-                      blur: 10,
-                      opacity: 0.15,
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Column(
-                        children: [
-                          // Email
-                          TextField(
-                            controller: _emailController,
-                            decoration: InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'example@mail.com',
-                              prefixIcon: const Icon(Icons.email_outlined),
-                              errorText: _errorMessage != null &&
-                                      _emailController.text.isEmpty
-                                  ? 'Введите email'
-                                  : null,
-                            ),
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-
-                          // Пароль
-                          TextField(
-                            controller: _passwordController,
-                            decoration: InputDecoration(
-                              labelText: 'Пароль',
-                              hintText: 'Введите пароль',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                                onPressed: () {
-                                  setState(() =>
-                                      _obscurePassword = !_obscurePassword);
-                                },
-                              ),
-                              errorText: _errorMessage != null &&
-                                      _passwordController.text.isEmpty
-                                  ? 'Введите пароль'
-                                  : null,
-                            ),
-                            obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => _signIn(),
-                          ),
-
-                          // Сообщение об ошибке
-                          if (_errorMessage != null) ...[
-                            const SizedBox(height: AppSpacing.md),
-                            Container(
-                              padding: const EdgeInsets.all(AppSpacing.md),
-                              decoration: BoxDecoration(
-                                color: AppColors.error.withOpacity(0.1),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.md),
-                                border: Border.all(
-                                  color: AppColors.error.withOpacity(0.3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    color: AppColors.error,
-                                    size: AppSizes.iconSm,
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                    child: Text(
-                                      _errorMessage!,
-                                      style:
-                                          theme.textTheme.bodyMedium?.copyWith(
-                                        color: AppColors.error,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-
-                          const SizedBox(height: AppSpacing.lg),
-
-                          // Кнопка входа
-                          SizedBox(
-                            width: double.infinity,
-                            height: AppSizes.buttonHeight,
-                            child: ElevatedButton(
-                              onPressed: _isLoading ? null : _signIn,
-                              child: _isLoading
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                                Colors.white),
-                                      ),
-                                    )
-                                  : const Text('Войти'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: AppSpacing.lg),
-
-                    // Регистрация
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Нет аккаунта? ',
-                          style: theme.textTheme.bodyMedium,
+                  // Пароль
+                  TextField(
+                    controller: _passwordController,
+                    decoration: InputDecoration(
+                      labelText: 'Пароль',
+                      hintText: 'Введите пароль',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
                         ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const RegisterScreen(),
-                              ),
-                            );
-                          },
-                          child: const Text('Зарегистрироваться'),
-                        ),
-                      ],
+                        onPressed: () {
+                          setState(() => _obscurePassword = !_obscurePassword);
+                        },
+                      ),
                     ),
+                    obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _signIn(),
+                  ),
 
+                  // Сообщение об ошибке
+                  if (_errorMessage != null) ...[
                     const SizedBox(height: AppSpacing.md),
-
-                    // Тестовые аккаунты
-                    GlassContainer(
-                      blur: 10,
-                      opacity: 0.1,
+                    Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(
+                          color: AppColors.error,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            'Тестовые аккаунты:',
-                            style: theme.textTheme.labelLarge,
+                          Icon(
+                            Icons.error_outline,
+                            color: AppColors.error,
+                            size: AppSizes.iconSm,
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          _buildTestAccount('Клиент', 'client@test.com'),
-                          _buildTestAccount('Мастер', 'master@test.com'),
-                          _buildTestAccount('Админ', 'admin@test.com'),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'Пароль для всех: 123456',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontStyle: FontStyle.italic,
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppColors.error,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ],
-                ),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Кнопка входа
+                  SizedBox(
+                    width: double.infinity,
+                    height: AppSizes.buttonHeight,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _signIn,
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text('Войти'),
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Регистрация
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Нет аккаунта? ',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const RegisterScreen(),
+                            ),
+                          );
+                        },
+                        child: const Text('Зарегистрироваться'),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Тестовые аккаунты
+                  MinimalCard(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Тестовые аккаунты:',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _buildTestAccount('Клиент', 'client@test.com'),
+                        _buildTestAccount('Мастер', 'master@test.com'),
+                        _buildTestAccount('Админ', 'admin@test.com'),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Пароль для всех: 123456',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../../models/appointment_model.dart';
 import '../../services/appointment_service.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
+import '../../core/theme/glass_widgets.dart';
 
 class MyAppointmentsScreen extends StatefulWidget {
   const MyAppointmentsScreen({super.key});
@@ -131,55 +134,78 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Мои записи'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Активные'),
-                  if (_activeAppointments.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(left: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.pink,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${_activeAppointments.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
+    final theme = Theme.of(context);
+
+    return Column(
+      children: [
+        // Табы
+        Container(
+          margin: const EdgeInsets.all(AppSpacing.md),
+          child: GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            padding: const EdgeInsets.all(4),
+            child: TabBar(
+              controller: _tabController,
+              indicator: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              labelColor: Colors.white,
+              unselectedLabelColor: theme.textTheme.bodyLarge?.color,
+              dividerColor: Colors.transparent,
+              tabs: [
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Активные'),
+                      if (_activeAppointments.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Text(
+                            '${_activeAppointments.length}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                ),
+                const Tab(text: 'История'),
+              ],
             ),
-            const Tab(text: 'История'),
-          ],
+          ),
         ),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadAppointments,
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildAppointmentsList(_activeAppointments, isActive: true),
-                  _buildAppointmentsList(_pastAppointments, isActive: false),
-                ],
-              ),
-            ),
+
+        // Контент
+        Expanded(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _loadAppointments,
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildAppointmentsList(_activeAppointments,
+                          isActive: true),
+                      _buildAppointmentsList(_pastAppointments,
+                          isActive: false),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 
@@ -221,7 +247,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.md),
       itemCount: appointments.length,
       itemBuilder: (context, index) {
         final appointment = appointments[index];
@@ -234,36 +260,39 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
     AppointmentModel appointment, {
     required bool isActive,
   }) {
+    final theme = Theme.of(context);
     final dateFormat = DateFormat('d MMMM yyyy, EEEE', 'ru');
     final timeFormat = DateFormat('HH:mm');
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassContainer(
+        blur: 10,
+        opacity: 0.15,
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Статус
+            // Статус и время
             Row(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
                   ),
                   decoration: BoxDecoration(
-                    color: _getStatusColor(appointment.status),
-                    borderRadius: BorderRadius.circular(12),
+                    color: _getStatusColor(appointment.status).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(
+                      color:
+                          _getStatusColor(appointment.status).withOpacity(0.3),
+                    ),
                   ),
                   child: Text(
                     _getStatusText(appointment.status),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: _getStatusColor(appointment.status),
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -272,96 +301,103 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
                 const Spacer(),
                 Text(
                   timeFormat.format(appointment.appointmentDate),
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: AppColors.primary,
                     fontWeight: FontWeight.bold,
-                    color: Colors.pink,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.sm),
+
             // Дата
             Row(
               children: [
-                Icon(Icons.calendar_today,
-                    size: 16, color: Colors.grey.shade600),
-                const SizedBox(width: 8),
+                Icon(
+                  Icons.calendar_today,
+                  size: AppSizes.iconSm,
+                  color: theme.textTheme.bodySmall?.color,
+                ),
+                const SizedBox(width: AppSpacing.xs),
                 Text(
                   dateFormat.format(appointment.appointmentDate),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade700,
-                  ),
+                  style: theme.textTheme.bodyMedium,
                 ),
               ],
             ),
-            const Divider(height: 24),
-            // Услуга (заглушка - нужно загружать из API)
+
+            const SizedBox(height: AppSpacing.md),
+            Divider(color: theme.dividerColor),
+            const SizedBox(height: AppSpacing.md),
+
+            // Услуга
             Row(
               children: [
                 Container(
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: Colors.pink.shade50,
-                    borderRadius: BorderRadius.circular(8),
+                    gradient: AppColors.primaryGradient,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
-                  child: const Icon(Icons.spa, color: Colors.pink),
+                  child: const Icon(
+                    Icons.spa_rounded,
+                    color: Colors.white,
+                  ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Услуга #${appointment.serviceId}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: theme.textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         'Мастер #${appointment.masterId}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade600,
-                        ),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
               ],
             ),
+
             if (appointment.notes != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.sm),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.info.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(
+                    color: AppColors.info.withOpacity(0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.note, size: 16, color: Colors.grey.shade600),
-                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.note,
+                      size: AppSizes.iconSm,
+                      color: AppColors.info,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
                         appointment.notes!,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade700,
-                        ),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
                   ],
                 ),
               ),
             ],
+
             // Кнопки действий
             if (isActive && _canCancel(appointment)) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
                   Expanded(
@@ -376,44 +412,49 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
                       icon: const Icon(Icons.edit_calendar),
                       label: const Text('Перенести'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.blue,
+                        foregroundColor: AppColors.info,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _cancelAppointment(appointment),
                       icon: const Icon(Icons.cancel),
                       label: const Text('Отменить'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
+                        foregroundColor: AppColors.error,
                       ),
                     ),
                   ),
                 ],
               ),
             ],
+
             if (isActive && !_canCancel(appointment)) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.sm),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.shade200),
+                  color: AppColors.warning.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(
+                    color: AppColors.warning.withOpacity(0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline,
-                        color: Colors.orange.shade700, size: 20),
-                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.info_outline,
+                      color: AppColors.warning,
+                      size: AppSizes.iconSm,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(
                         'Отмена возможна не позднее чем за 2 часа до начала',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.orange.shade900,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.warning,
                         ),
                       ),
                     ),
@@ -430,15 +471,15 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen>
   Color _getStatusColor(String status) {
     switch (status) {
       case 'pending':
-        return Colors.orange;
+        return AppColors.warning;
       case 'confirmed':
-        return Colors.blue;
+        return AppColors.info;
       case 'completed':
-        return Colors.green;
+        return AppColors.success;
       case 'cancelled':
-        return Colors.red;
+        return AppColors.error;
       default:
-        return Colors.grey;
+        return AppColors.primary;
     }
   }
 

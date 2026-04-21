@@ -3,6 +3,10 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/appointment_service.dart';
 import '../../models/appointment_model.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
+import '../../core/theme/glass_widgets.dart';
+import '../client/client_home.dart';
 import 'package:intl/intl.dart';
 
 class MasterHomeScreen extends StatefulWidget {
@@ -17,23 +21,57 @@ class _MasterHomeScreenState extends State<MasterHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final screens = [
       const MasterAppointmentsScreen(),
       const MasterProfileScreen(),
     ];
 
     return Scaffold(
-      body: screens[_currentIndex],
-      bottomNavigationBar: BottomNavigationBar(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(_currentIndex == 0 ? 'Записи' : 'Профиль'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_outlined),
+            onPressed: () => context.read<AuthProvider>().signOut(),
+            tooltip: 'Выйти',
+          ),
+        ],
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.brightness == Brightness.light
+                  ? AppColors.lightBackground
+                  : AppColors.darkBackground,
+              theme.brightness == Brightness.light
+                  ? AppColors.primary.withOpacity(0.05)
+                  : AppColors.primary.withOpacity(0.1),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: screens[_currentIndex],
+        ),
+      ),
+      bottomNavigationBar: GlassBottomNav(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
+            icon: Icon(Icons.calendar_today_outlined),
+            activeIcon: Icon(Icons.calendar_today),
             label: 'Записи',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person),
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
             label: 'Профиль',
           ),
         ],
@@ -42,132 +80,335 @@ class _MasterHomeScreenState extends State<MasterHomeScreen> {
   }
 }
 
-class MasterAppointmentsScreen extends StatelessWidget {
+class MasterAppointmentsScreen extends StatefulWidget {
   const MasterAppointmentsScreen({super.key});
 
   @override
+  State<MasterAppointmentsScreen> createState() =>
+      _MasterAppointmentsScreenState();
+}
+
+class _MasterAppointmentsScreenState extends State<MasterAppointmentsScreen> {
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final appointmentService = AppointmentService();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Мои записи'),
-      ),
-      body: StreamBuilder<List<AppointmentModel>>(
-        stream:
-            appointmentService.getAppointmentsByMaster(authProvider.user!.id),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    return FutureBuilder<List<AppointmentModel>>(
+      future: appointmentService.getMyAppointments(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-          if (snapshot.hasError) {
-            return Center(child: Text('Ошибка: ${snapshot.error}'));
-          }
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: AppColors.error,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Ошибка загрузки',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '${snapshot.error}',
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
 
-          final appointments = snapshot.data ?? [];
+        final appointments = snapshot.data ?? [];
 
-          if (appointments.isEmpty) {
-            return const Center(child: Text('Нет записей'));
-          }
+        if (appointments.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    gradient: AppColors.primaryGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withOpacity(0.3),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 50,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  'Нет записей',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Записи от клиентов появятся здесь',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          );
+        }
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
+        return RefreshIndicator(
+          onRefresh: () async {
+            setState(() {});
+          },
+          child: ListView.builder(
+            padding: const EdgeInsets.all(AppSpacing.md),
             itemCount: appointments.length,
             itemBuilder: (context, index) {
               final appointment = appointments[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 16),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: Icon(
-                    Icons.calendar_today,
-                    size: 40,
-                    color: _getStatusColor(appointment.status),
+              return _buildAppointmentCard(
+                context,
+                appointment,
+                appointmentService,
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAppointmentCard(
+    BuildContext context,
+    AppointmentModel appointment,
+    AppointmentService service,
+  ) {
+    final theme = Theme.of(context);
+    final dateFormat = DateFormat('dd MMMM yyyy, HH:mm', 'ru');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassContainer(
+        blur: 10,
+        opacity: 0.15,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
                   ),
-                  title: Text(
-                    DateFormat('dd MMMM yyyy, HH:mm', 'ru')
-                        .format(appointment.dateTime),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  decoration: BoxDecoration(
+                    color: _getStatusColor(appointment.status).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(
+                      color:
+                          _getStatusColor(appointment.status).withOpacity(0.3),
+                    ),
                   ),
-                  subtitle: Column(
+                  child: Text(
+                    _getStatusText(appointment.status),
+                    style: TextStyle(
+                      color: _getStatusColor(appointment.status),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  dateFormat.format(appointment.appointmentDate),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Divider(color: theme.dividerColor),
+            const SizedBox(height: AppSpacing.md),
+
+            // Клиент
+            Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.primaryGradient,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Center(
+                    child: Text(
+                      appointment.clientName?.substring(0, 1).toUpperCase() ??
+                          'К',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 8),
-                      Text('Статус: ${_getStatusText(appointment.status)}'),
-                      if (appointment.notes != null) ...[
-                        const SizedBox(height: 4),
-                        Text('Примечание: ${appointment.notes}'),
+                      Text(
+                        appointment.clientName ??
+                            'Клиент #${appointment.clientId}',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (appointment.clientPhone != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          appointment.clientPhone!,
+                          style: theme.textTheme.bodySmall,
+                        ),
                       ],
                     ],
                   ),
-                  trailing: appointment.status == AppointmentStatus.pending
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon:
-                                  const Icon(Icons.check, color: Colors.green),
-                              onPressed: () => _updateStatus(
-                                context,
-                                appointmentService,
-                                appointment.id,
-                                AppointmentStatus.confirmed,
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.close, color: Colors.red),
-                              onPressed: () => _updateStatus(
-                                context,
-                                appointmentService,
-                                appointment.id,
-                                AppointmentStatus.cancelled,
-                              ),
-                            ),
-                          ],
-                        )
-                      : null,
                 ),
-              );
-            },
-          );
-        },
+              ],
+            ),
+
+            const SizedBox(height: AppSpacing.sm),
+
+            // Услуга
+            Text(
+              appointment.serviceName ?? 'Услуга #${appointment.serviceId}',
+              style: theme.textTheme.bodyMedium,
+            ),
+
+            if (appointment.notes != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: AppColors.info.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(
+                    color: AppColors.info.withOpacity(0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.note,
+                      size: AppSizes.iconSm,
+                      color: AppColors.info,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        appointment.notes!,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // Кнопки действий
+            if (appointment.status == 'pending') ...[
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _updateStatus(
+                        context,
+                        service,
+                        appointment.id,
+                        'confirmed',
+                      ),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Подтвердить'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _updateStatus(
+                        context,
+                        service,
+                        appointment.id,
+                        'cancelled',
+                      ),
+                      icon: const Icon(Icons.close),
+                      label: const Text('Отклонить'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 
-  Color _getStatusColor(AppointmentStatus status) {
+  Color _getStatusColor(String status) {
     switch (status) {
-      case AppointmentStatus.pending:
-        return Colors.orange;
-      case AppointmentStatus.confirmed:
-        return Colors.green;
-      case AppointmentStatus.completed:
-        return Colors.blue;
-      case AppointmentStatus.cancelled:
-        return Colors.red;
+      case 'pending':
+        return AppColors.warning;
+      case 'confirmed':
+        return AppColors.success;
+      case 'completed':
+        return AppColors.info;
+      case 'cancelled':
+        return AppColors.error;
+      default:
+        return AppColors.primary;
     }
   }
 
-  String _getStatusText(AppointmentStatus status) {
+  String _getStatusText(String status) {
     switch (status) {
-      case AppointmentStatus.pending:
+      case 'pending':
         return 'Ожидает подтверждения';
-      case AppointmentStatus.confirmed:
+      case 'confirmed':
         return 'Подтверждено';
-      case AppointmentStatus.completed:
+      case 'completed':
         return 'Завершено';
-      case AppointmentStatus.cancelled:
+      case 'cancelled':
         return 'Отменено';
+      default:
+        return 'Неизвестно';
     }
   }
 
   Future<void> _updateStatus(
     BuildContext context,
     AppointmentService service,
-    String appointmentId,
-    AppointmentStatus status,
+    int appointmentId,
+    String status,
   ) async {
     try {
       await service.updateAppointmentStatus(appointmentId, status);
@@ -175,6 +416,7 @@ class MasterAppointmentsScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Статус обновлен')),
         );
+        setState(() {});
       }
     } catch (e) {
       if (context.mounted) {
@@ -191,67 +433,256 @@ class MasterProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.user;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Профиль мастера'),
-      ),
-      body: user == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
+    if (user == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        children: [
+          // Аватар и основная информация
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
               children: [
-                Center(
-                  child: CircleAvatar(
-                    radius: 50,
-                    backgroundImage: user.photoUrl != null
-                        ? NetworkImage(user.photoUrl!)
-                        : null,
-                    child: user.photoUrl == null
-                        ? const Icon(Icons.person, size: 50)
-                        : null,
+                // Аватар
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColors.primaryGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withOpacity(0.3),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: user.photoUrl != null
+                      ? ClipOval(
+                          child: Image.network(
+                            user.photoUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Center(
+                                child: Text(
+                                  user.name.substring(0, 1).toUpperCase(),
+                                  style:
+                                      theme.textTheme.headlineLarge?.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 40,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                      : Center(
+                          child: Text(
+                            user.name.substring(0, 1).toUpperCase(),
+                            style: theme.textTheme.headlineLarge?.copyWith(
+                              color: Colors.white,
+                              fontSize: 40,
+                            ),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+
+                // Имя
+                Text(
+                  user.name,
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+
+                // Email
+                Text(
+                  user.email,
+                  style: theme.textTheme.bodyMedium,
+                ),
+
+                if (user.phone != null && user.phone!.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    user.phone!,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          // Роль
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Icon(
+                    Icons.badge_outlined,
+                    color: AppColors.primary,
+                    size: AppSizes.iconMd,
                   ),
                 ),
-                const SizedBox(height: 24),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.person),
-                    title: const Text('Имя'),
-                    subtitle: Text(user.name),
-                  ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.email),
-                    title: const Text('Email'),
-                    subtitle: Text(user.email),
-                  ),
-                ),
-                if (user.phone != null)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.phone),
-                      title: const Text('Телефон'),
-                      subtitle: Text(user.phone!),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    await authProvider.signOut();
-                  },
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Выйти'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.all(16),
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Роль',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      Text(
+                        'Мастер',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          // Кнопка перехода в личный кабинет клиента
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            child: _buildMenuItem(
+              context,
+              icon: Icons.person_outline,
+              title: 'Личный кабинет клиента',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ClientHome(),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          // Настройки
+          GlassContainer(
+            blur: 10,
+            opacity: 0.15,
+            child: Column(
+              children: [
+                _buildMenuItem(
+                  context,
+                  icon: Icons.person_outline,
+                  title: 'Редактировать профиль',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('В разработке')),
+                    );
+                  },
+                ),
+                Divider(
+                  height: 1,
+                  color: theme.dividerColor.withOpacity(0.1),
+                ),
+                _buildMenuItem(
+                  context,
+                  icon: Icons.schedule_outlined,
+                  title: 'Расписание работы',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('В разработке')),
+                    );
+                  },
+                ),
+                Divider(
+                  height: 1,
+                  color: theme.dividerColor.withOpacity(0.1),
+                ),
+                _buildMenuItem(
+                  context,
+                  icon: Icons.notifications_outlined,
+                  title: 'Уведомления',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('В разработке')),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.lg),
+
+          // Версия
+          Text(
+            'Версия 1.0.0',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMenuItem(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: theme.iconTheme.color,
+                size: AppSizes.iconMd,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: theme.iconTheme.color?.withOpacity(0.5),
+                size: AppSizes.iconMd,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

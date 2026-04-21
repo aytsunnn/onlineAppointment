@@ -3,6 +3,8 @@ import 'dart:ui';
 import '../../services/service_service.dart';
 import '../../models/service_model.dart';
 import '../../widgets/glass_widgets.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_constants.dart';
 import '../auth/login_screen.dart';
 
 class GuestHome extends StatefulWidget {
@@ -189,6 +191,8 @@ class _GuestHomeState extends State<GuestHome> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -204,17 +208,13 @@ class _GuestHomeState extends State<GuestHome> {
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 16),
+            margin: const EdgeInsets.only(right: AppSpacing.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              gradient: AppColors.primaryGradient,
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF3B82F6).withOpacity(0.3),
+                  color: AppColors.primary.withOpacity(0.3),
                   blurRadius: 15,
                   offset: const Offset(0, 5),
                 ),
@@ -231,7 +231,7 @@ class _GuestHomeState extends State<GuestHome> {
                     ),
                   );
                 },
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -262,8 +262,12 @@ class _GuestHomeState extends State<GuestHome> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              const Color(0xFFF0F4F8),
-              const Color(0xFF3B82F6).withOpacity(0.05),
+              theme.brightness == Brightness.light
+                  ? AppColors.lightBackground
+                  : AppColors.darkBackground,
+              theme.brightness == Brightness.light
+                  ? AppColors.primary.withOpacity(0.05)
+                  : AppColors.primary.withOpacity(0.1),
             ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
