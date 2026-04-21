@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/auth_provider.dart';
-import 'screens/client/client_home.dart';
-import 'screens/master/master_home_screen.dart';
-import 'screens/admin/admin_home_screen.dart';
-import 'screens/guest/guest_home.dart';
+import 'screens/guest/guest_main_screen.dart';
+import 'screens/client/client_main_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'core/theme/app_theme.dart';
 
@@ -80,19 +78,22 @@ class _AuthWrapperState extends State<AuthWrapper> {
           );
         }
 
-        // Если пользователь не авторизован - показываем гостевой режим
+        // Все роли (включая гостей) попадают на главную страницу
+        // Гость видит GuestMainScreen
         if (authProvider.user == null) {
-          return const GuestHome();
+          return const GuestMainScreen();
         }
 
-        // Роутинг по ролям для авторизованных пользователей
+        // Авторизованные пользователи видят свои главные экраны
         switch (authProvider.user!.role) {
           case 'admin':
-            return const AdminHomeScreen();
+            // TODO: Создать AdminMainScreen
+            return const ClientMainScreen(); // Временно используем ClientMainScreen
           case 'master':
-            return const MasterHomeScreen();
-          default:
-            return const ClientHome();
+            // TODO: Создать MasterMainScreen
+            return const ClientMainScreen(); // Временно используем ClientMainScreen
+          default: // client
+            return const ClientMainScreen();
         }
       },
     );
